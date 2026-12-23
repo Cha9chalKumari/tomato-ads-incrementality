@@ -1,0 +1,111 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Length 752 >>
+stream
+BT
+/F1 12 Tf
+50 740 Td
+18 TL
+/F1 15 Tf
+(Tomato Ads \(Boost\) - Executive Readout \(Page 1/2\)) Tj
+T*
+/F1 13 Tf
+(Verdict, Incrementality & Data Quality) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Decision: Hold broad Boost budget scaling until staggered city-level DiD) Tj
+T*
+/F1 11 Tf
+(\(actual rollout dates, not 2026-W28\) and a geo-holdout confirm lift.) Tj
+T*
+/F1 11 Tf
+(Net Delivered GMV: Rs 44.02 Cr \(440231221\)) Tj
+T*
+/F1 11 Tf
+(Boost Spend: Rs 77.74 L | CTR: 3.52% | Top-10 share: 5.0%) Tj
+T*
+/F1 11 Tf
+(Sales Naive ROAS: 3.79x vs DiD Lift: -0.09% \(95% CI: [-5.21, 5.3], p=0.9728\)) Tj
+T*
+/F1 11 Tf
+(Cities: Bengaluru, Chennai, Hyderabad, Pune) Tj
+T*
+/F1 11 Tf
+(Data Audit: 1,200 duplicate order_id rows deduplicated in API and Streamlit.) Tj
+T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Length 694 >>
+stream
+BT
+/F1 12 Tf
+50 740 Td
+18 TL
+/F1 15 Tf
+(Tomato Ads \(Boost\) - Executive Readout \(Page 2/2\)) Tj
+T*
+/F1 13 Tf
+(Kolkata 2026-W35 Incident & Action Plan) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Root Cause: android 7.4.0 payment-failure spike \(617 failed; ~45% rate\).) Tj
+T*
+/F1 11 Tf
+(Impact: ~597 lost orders, ~Rs 3.37L GMV before W36 recovery.) Tj
+T*
+/F1 11 Tf
+(Actions:) Tj
+T*
+/F1 11 Tf
+(1. Enforce order_id uniqueness at ingestion.) Tj
+T*
+/F1 11 Tf
+(2. Gate Android rollouts on payment-failure alerts by app_version.) Tj
+T*
+/F1 11 Tf
+(3. Pair Boost with AOV/margin guardrails and run geo-holdouts.) Tj
+T*
+/F1 11 Tf
+(4. Keep POST /api/ask read-only with ambiguity prompts on ROAS/CVR.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000373 00000 n 
+0000000443 00000 n 
+0000001246 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1991
+%%EOF
