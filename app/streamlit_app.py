@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 import streamlit as st
 
@@ -39,5 +39,5 @@ st.subheader("Kolkata 2026-W35 Incident")
 st.write(
     f"- Culprit release: `{kol.get('culprit_release', 'Android 7.4.0')}`\n"
     f"- Failed orders (dedup): **{kol.get('payment_failed_dedup_orders', 0)}** (~{kol.get('approx_failure_rate_pct', 0):.0f}% failure rate)\n"
-    f"- Estimated impact: ~**{kol.get('approx_lost_orders', 0)}** lost orders (~₹{kol.get('approx_lost_gmv_inr', 0)/1e5:.2f}L GMV)"
+    f"- Estimated impact: ~**{kol.get('approx_lost_orders', 0)}** lost orders (\~₹{kol.get('approx_lost_gmv_inr', 0)/1e5:.2f}L GMV)"
 )
