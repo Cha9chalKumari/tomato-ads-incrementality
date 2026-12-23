@@ -14,4 +14,4 @@ Six months (6 April to 4 October 2026), 9 cities, about 1.6 million rows. Times 
 
 Boost launched in Bengaluru, Hyderabad, Pune and Chennai on 1 June 2026 and in the other five cities on 27 July 2026. Restaurants chose whether to buy it.
 
-The data is as exported from production. Check it before you trust it.
+The data is as exported from production.
