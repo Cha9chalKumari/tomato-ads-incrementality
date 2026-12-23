@@ -1,0 +1,38 @@
+tables:
+  orders:
+    description: Customer orders across 9 cities.
+    columns: [order_id, restaurant_id, customer_id, city, order_ts, platform, app_version, payment_method, items_value_inr, delivery_fee_inr, discount_inr, status]
+  restaurants:
+    description: Restaurant metadata.
+    columns: [restaurant_id, name, city, cuisine, rating, avg_item_price, onboarded_at]
+  campaigns:
+    description: Boost ad campaign settings.
+    columns: [campaign_id, restaurant_id, start_date, end_date, cpc_bid_inr, daily_budget_inr, objective]
+  ad_impressions:
+    description: Daily campaign impressions.
+    columns: [campaign_id, date, impressions, viewable_impressions]
+  ad_clicks:
+    description: Paid Boost click events and CPC cost.
+    columns: [click_id, restaurant_id, customer_id, click_ts, campaign_id, cost_inr, platform]
+  sessions:
+    description: Daily app/web traffic by city, platform, and app_version.
+    columns: [city, date, platform, app_version, sessions]
+  calendar:
+    description: City-level daily weather and festival flags.
+    columns: [date, city, rain_mm, is_festival, festival_name]
+
+metrics:
+  gmv:
+    formula: "SUM(items_value_inr) WHERE lower(status) IN ('completed', 'delivered')"
+    note: "Net delivered item subtotal; excludes cancelled and payment_failed orders."
+  ad_spend:
+    formula: "SUM(cost_inr) FROM ad_clicks"
+  ctr:
+    formula: "COUNT(ad_clicks.click_id) * 1.0 / NULLIF(SUM(ad_impressions.viewable_impressions), 0)"
+    note: "Uses viewable_impressions denominator."
+  naive_roas:
+    formula: "SUM(attributed_items_value_inr) / NULLIF(SUM(cost_inr), 0)"
+    note: "7-day last-click window; Sales reports 3.79x."
+  incremental_roas:
+    formula: "Estimated via city-clustered Difference-in-Differences (DiD)"
+    note: "Current DiD lift is -0.09% (95% CI: [-5.21%, 5.30%], p=0.9728)."

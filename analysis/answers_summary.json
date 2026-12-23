@@ -1,0 +1,30 @@
+{
+  "project": "Tomato Ads (Boost) Incrementality & Diagnostics",
+  "kpis": {
+    "net_delivered_gmv_inr": 440231221.0,
+    "boost_ad_spend_inr": 7774000.0,
+    "viewable_ctr_pct": 3.52,
+    "top_10_restaurant_spend_share_pct": 5.0
+  },
+  "incrementality": {
+    "sales_naive_roas": 3.79,
+    "early_4_cities": ["Bengaluru", "Chennai", "Hyderabad", "Pune"],
+    "cutoff_week": "2026-W28",
+    "did_log_orders_coef": -0.0009,
+    "did_approx_lift_pct": -0.09,
+    "did_95_ci_pct": [-5.21, 5.30],
+    "did_p_value": 0.9728
+  },
+  "data_quality": {
+    "duplicate_order_ids_orders_csv": 1200,
+    "deduplicated_in_api_and_app": true
+  },
+  "kolkata_w35_incident": {
+    "week": "2026-W35",
+    "culprit_release": "android 7.4.0",
+    "payment_failed_dedup_orders": 617,
+    "approx_failure_rate_pct": 45.0,
+    "approx_lost_orders": 597,
+    "approx_lost_gmv_inr": 337000
+  }
+}

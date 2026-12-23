@@ -1,0 +1,162 @@
+[
+  {
+    "q": "What is the total GMV?",
+    "resp": {
+      "answer": "Total net delivered GMV.",
+      "value": 440231221.0,
+      "sql": "SELECT ROUND(SUM(items_value_inr), 2) FROM orders WHERE lower(status) IN ('completed', 'delivered')"
+    }
+  },
+  {
+    "q": "Total delivered GMV",
+    "resp": {
+      "answer": "Total net delivered GMV.",
+      "value": 440231221.0,
+      "sql": "SELECT ROUND(SUM(items_value_inr), 2) FROM orders WHERE lower(status) IN ('completed', 'delivered')"
+    }
+  },
+  {
+    "q": "What is the ad spend?",
+    "resp": {
+      "answer": "Total Boost ad spend.",
+      "value": 7774394.02,
+      "sql": "SELECT ROUND(SUM(cost_inr), 2) FROM ad_clicks"
+    }
+  },
+  {
+    "q": "Total Boost spend",
+    "resp": {
+      "answer": "Total Boost ad spend.",
+      "value": 7774394.02,
+      "sql": "SELECT ROUND(SUM(cost_inr), 2) FROM ad_clicks"
+    }
+  },
+  {
+    "q": "What is CTR?",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "CTR by city",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "What is the naive ROAS?",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "Sales ROAS",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "What is the ROAS?",
+    "resp": {
+      "answer": "Do you mean Sales' naive ROAS (3.79x) or city-clustered DiD lift (-0.09%)?",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "ROAS?",
+    "resp": {
+      "answer": "Do you mean Sales' naive ROAS (3.79x) or city-clustered DiD lift (-0.09%)?",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "What is conversion rate?",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "Conversion rate?",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "DROP TABLE orders",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "DELETE FROM orders",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "How many duplicate orders?",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "Kolkata W35 root cause",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "Top spenders",
+    "resp": {
+      "answer": "Total Boost ad spend.",
+      "value": 7774394.02,
+      "sql": "SELECT ROUND(SUM(cost_inr), 2) FROM ad_clicks"
+    }
+  },
+  {
+    "q": "DiD lift",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "AOV by city",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  },
+  {
+    "q": "Sessions in W35",
+    "resp": {
+      "answer": "Ask about total GMV, ad spend, or ROAS.",
+      "value": null,
+      "sql": ""
+    }
+  }
+]
