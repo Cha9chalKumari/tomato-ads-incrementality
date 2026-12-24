@@ -10,22 +10,47 @@ st.set_page_config(
     layout="wide",
 )
 
+# Enhanced HTML/CSS styling with hoverable cards, pill badges & clean hierarchy
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 1.5rem; padding-bottom: 2rem;}
-    .hero-pill {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
-        background: rgba(225, 87, 89, 0.14); color: #b42318; border: 1px solid rgba(225, 87, 89, 0.35);
-        margin-bottom: 0.75rem;
+    .block-container {padding-top: 1.4rem; padding-bottom: 2rem;}
+    .hero-banner {
+        background: linear-gradient(135deg, #e23744 0%, #b42318 100%);
+        color: #ffffff;
+        padding: 18px 22px;
+        border-radius: 14px;
+        margin-bottom: 1rem;
+        box-shadow: 0 6px 20px rgba(226, 55, 68, 0.18);
+    }
+    .hero-banner h1 {margin: 0; font-size: 1.75rem; font-weight: 700; color: #fff;}
+    .hero-banner p {margin: 6px 0 0 0; font-size: 0.92rem; opacity: 0.95; color: #fff;}
+    .pill-row {display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;}
+    .pill {
+        background: rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.32);
+        padding: 4px 12px; border-radius: 999px;
+        font-size: 0.78rem; font-weight: 600; color: #fff;
     }
     div[data-testid="stMetric"] {
-        background: linear-gradient(180deg, rgba(78,121,167,0.06) 0%, rgba(255,255,255,0.02) 100%);
-        border: 1px solid rgba(128, 128, 128, 0.22);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(128, 128, 128, 0.24);
         border-top: 3px solid #e23744;
         padding: 14px 16px;
         border-radius: 12px;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    div[data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+    .rest-card {
+        border: 1px solid rgba(128,128,128,0.28);
+        border-left: 4px solid #2563eb;
+        border-radius: 10px;
+        padding: 12px 16px;
+        background: rgba(37, 99, 235, 0.04);
+        margin-bottom: 0.75rem;
     }
     button[data-baseweb="tab"] {
         border-radius: 8px 8px 0 0;
@@ -67,15 +92,30 @@ GLOSSARY = {
     "Deduplication": ("Dropping repeated order_id records.", "Scanning each receipt once.", f"{dup_rows:,} dupes removed"),
 }
 
-st.markdown('<div class="hero-pill">HOLD BROAD SCALING • 1,200 DUPLICATES CLEANED • KOLKATA W35 RCA</div>', unsafe_allow_html=True)
-st.title("Tomato Ads (Boost) — Analytics & AI Analyst")
+# Branded Hero Banner (HTML/CSS)
+st.markdown(
+    f"""
+    <div class="hero-banner">
+        <h1>Tomato Ads (Boost) — Analytics &amp; AI Analyst</h1>
+        <p>Causal incrementality audit, order-deduplication checks, Kolkata checkout RCA, and read-only AI Q&amp;A.</p>
+        <div class="pill-row">
+            <span class="pill">VERDICT: HOLD SCALING</span>
+            <span class="pill">{dup_rows:,} DUPES CLEANED</span>
+            <span class="pill">KOLKATA {kol.get('week', '2026-W35')} RCA</span>
+            <span class="pill">DiD p = {did_p:.4f}</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 if orders_csv.exists():
     import duckdb
     con = duckdb.connect()
     orders = con.execute("SELECT DISTINCT * FROM read_csv_auto(?)", [str(orders_csv)]).df()
-    st.caption(f"Live mode: {len(orders):,} deduplicated orders via DuckDB")
+    st.caption(f"Live mode: {len(orders):,} deduplicated orders loaded via DuckDB")
 else:
-    st.caption("Cloud demo mode: interactive Plotly views & simulators backed by `analysis/answers_summary.json`.")
+    st.caption("Cloud demo mode: interactive Plotly views & simulators backed by `analysis/answers_summary.json` (raw CSVs gitignored).")
 
 with st.sidebar:
     st.markdown("### Controls")
@@ -108,7 +148,7 @@ c4.metric("Naive ROAS vs DiD", f"{naive_roas:.2f}x", f"{did_lift:+.2f}% DiD", he
 
 tab_ads, tab_rest, tab_rca, tab_qa = st.tabs([
     "Ads Team",
-    "Restaurant Simulator",
+    "Restaurant View & Simulator",
     "Incident & Audit",
     "AI Analyst",
 ])
@@ -158,10 +198,52 @@ with tab_ads:
         st.code("SELECT DISTINCT order_id, city, week, delivered_gmv_inr FROM orders_raw; -- 1,200 dupes removed", language="sql")
 
 with tab_rest:
+    st.subheader("Restaurant-Facing Perspective (Illustrative Archetypes)")
+    st.caption(f"Raw restaurant rows are gitignored; archetypes below scale off the locked **{top10_share:.1f}% top-10 spend share** and **₹{base_spend/1e5:.2f} L** total Boost spend.")
+
+    ARCHETYPES = {
+        "Top-10 Anchor Restaurant": {
+            "share_pct": top10_share / 10.0,
+            "note": "High repeat base — highest risk of Boost simply taking credit for organic regulars.",
+            "tip": "Run a 2-week pause/holdout in 1–2 outlets before increasing spend.",
+        },
+        "Mid-Tier Growing Brand": {
+            "share_pct": 0.15,
+            "note": "Moderate discovery upside during dinner peaks if checkout stays reliable.",
+            "tip": "Pair Boost with new-customer-only discounts and track AOV/margin.",
+        },
+        "Long-Tail Local Kitchen": {
+            "share_pct": 0.04,
+            "note": "Small budget — vulnerable to high CPC and app glitches eating up slim margins.",
+            "tip": "Cap daily spend and prioritize ratings/delivery SLA before Boost.",
+        },
+    }
+
+    chosen_rest = st.radio(
+        "Select a Restaurant Archetype:",
+        options=list(ARCHETYPES.keys()),
+        horizontal=True,
+    )
+    arch = ARCHETYPES[chosen_rest]
+    est_rest_spend = sim_spend * (arch["share_pct"] / 100.0)
+    est_naive_rev = est_rest_spend * naive_roas
+    est_inc_rev = est_rest_spend * sim_roas
+
+    st.markdown(
+        f"""
+        <div class="rest-card">
+            <strong>{chosen_rest}</strong> (est. {arch['share_pct']:.2f}% of Boost spend)<br>
+            <span>{arch['note']}</span><br>
+            <em>Actionable tip: {arch['tip']}</em>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     r1, r2, r3 = st.columns(3)
-    r1.metric("Simulated Incremental GMV", f"₹{sim_inc_gmv/1e5:.2f} L")
-    r2.metric("Incremental ROAS", f"{sim_roas:.2f}x")
-    r3.metric("Signal", "Scale" if sim_roas >= 1.5 else ("Pilot" if sim_roas > 0 else "Hold"))
+    r1.metric("Est. Boost Spend", f"₹{est_rest_spend:,.0f}")
+    r2.metric("Naive Claimed Revenue", f"₹{est_naive_rev:,.0f}", f"{naive_roas:.2f}x naive")
+    r3.metric("Simulated Incremental Rev", f"₹{est_inc_rev:,.0f}", f"{sim_roas:.2f}x iROAS")
 
     lifts = np.linspace(-3, 8, 60)
     roas_curve = (base_gmv * (lifts / 100.0)) / base_spend
@@ -170,13 +252,13 @@ with tab_rest:
     fig_be.add_hline(y=1.0, line_dash="dash", line_color="#16a34a", annotation_text="Break-even 1.0x")
     fig_be.add_vline(x=assumed_lift, line_dash="dot", line_color="#e23744", annotation_text=f"{assumed_lift:+.2f}%")
     fig_be.update_layout(
-        title="Break-Even Sensitivity Curve",
+        title="Platform Break-Even Sensitivity Curve",
         xaxis_title="Assumed Lift (%)",
         yaxis_title="Incremental ROAS (x)",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        height=340,
-        margin=dict(l=16, r=16, t=48, b=16),
+        height=320,
+        margin=dict(l=16, r=16, t=44, b=16),
     )
     st.plotly_chart(fig_be, use_container_width=True)
 
