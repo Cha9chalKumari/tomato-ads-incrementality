@@ -58,3 +58,5 @@ button[data-baseweb="tab"] {
 }
 
 .js-plotly-plot .plotly .modebar { display: none !important; }
+
+[data-testid='stPlotlyChart'] .modebar-container { display: none !important; }

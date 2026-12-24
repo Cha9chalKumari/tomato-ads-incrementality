@@ -129,7 +129,7 @@ with tab_ads:
             height=360,
             margin=dict(l=16, r=16, t=68, b=16),
         )
-        st.plotly_chart(fig_did, use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(fig_did, width="stretch", config={"displayModeBar": False})
         st.caption("Near-zero bars inside the shaded 95% CI band indicate no statistically significant lift.")
 
     with col2:
