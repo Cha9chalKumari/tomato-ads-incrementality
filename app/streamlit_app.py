@@ -1,13 +1,29 @@
 ﻿import json
 from pathlib import Path
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(
-    page_title="Tomato Ads (Boost) — Interactive Diagnostics",
+    page_title="Tomato Ads (Boost) — Analytics & AI App",
     layout="wide",
+)
+
+# Light, clean custom CSS for card-style KPIs and spacing
+st.markdown(
+    """
+    <style>
+    div[data-testid="stMetric"] {
+        background-color: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        border-top: 3px solid #4e79a7;
+        padding: 12px 16px;
+        border-radius: 10px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 root = Path(__file__).resolve().parent.parent
@@ -20,133 +36,159 @@ inc = summary.get("incrementality", {})
 dq = summary.get("data_quality", {})
 kol = summary.get("kolkata_w35_incident", {})
 
-st.title("Tomato Ads (Boost) — Incrementality & Diagnostics")
+base_gmv = float(k.get("net_delivered_gmv_inr", 440231221))
+base_spend = float(k.get("boost_ad_spend_inr", 7774000))
+naive_roas = float(inc.get("sales_naive_roas", 3.79))
+did_lift = float(inc.get("did_approx_lift_pct", -0.09))
+ci_raw = inc.get("did_95_ci_pct", [-5.21, 5.30])
+ci_low, ci_high = (float(ci_raw[0]), float(ci_raw[1])) if isinstance(ci_raw, list) and len(ci_raw) == 2 else (-5.21, 5.30)
+did_p = float(inc.get("did_p_value", 0.9728))
+ctr = float(k.get("viewable_ctr_pct", 3.52))
+top10_share = float(k.get("top_10_restaurant_spend_share_pct", 5.0))
+dup_rows = int(dq.get("duplicate_order_ids_orders_csv", 1200))
 
+st.title("Tomato Ads (Boost) — Analytics & AI Analyst")
 if orders_csv.exists():
     import duckdb
     con = duckdb.connect()
     orders = con.execute("SELECT DISTINCT * FROM read_csv_auto(?)", [str(orders_csv)]).df()
     st.caption(f"Live mode: loaded {len(orders):,} deduplicated rows from orders.csv")
 else:
-    st.info("Cloud demo mode: raw CSVs are gitignored, so interactive models run on analysis/answers_summary.json.")
+    st.caption("Cloud demo mode: raw CSVs are gitignored — interactive charts & simulators run on locked metrics from `analysis/answers_summary.json`.")
 
 # Sidebar controls
-st.sidebar.header("Interactive Controls")
+st.sidebar.header("App Controls")
 all_cities = inc.get("early_4_cities", ["Bengaluru", "Chennai", "Hyderabad", "Pune"])
 selected_cities = st.sidebar.multiselect("DiD Cohort Cities", options=all_cities, default=all_cities)
 show_ci = st.sidebar.checkbox("Show 95% CI Error Bar", value=True)
 st.sidebar.markdown("---")
-st.sidebar.subheader("What-If Spend Simulator")
-spend_scale = st.sidebar.slider("Scale Boost Ad Spend (%)", min_value=50, max_value=200, value=100, step=10)
-assumed_lift = st.sidebar.slider("Assumed Incremental Lift (%)", min_value=-5.0, max_value=10.0, value=float(inc.get("did_approx_lift_pct", -0.09)), step=0.25)
+st.sidebar.subheader("What-If Budget Simulator")
+spend_scale = st.sidebar.slider("Scale Boost Spend (%)", 50, 200, 100, 10)
+assumed_lift = st.sidebar.slider("Assumed Incremental Lift (%)", -5.0, 10.0, did_lift, 0.25)
+st.sidebar.markdown("---")
+st.sidebar.info(f"**Cutoff Week:** `{inc.get('cutoff_week', '2026-W28')}`\n\n**Recommendation:** Hold broad Boost scaling until geo-holdouts confirm lift.")
 
-# Top KPI row
-base_gmv = float(k.get("net_delivered_gmv_inr", 440231221))
-base_spend = float(k.get("boost_ad_spend_inr", 7774000))
 sim_spend = base_spend * (spend_scale / 100.0)
 sim_inc_gmv = base_gmv * (assumed_lift / 100.0) * (spend_scale / 100.0)
+sim_roas = (sim_inc_gmv / sim_spend) if sim_spend > 0 else 0.0
 
+# Top KPI Cards
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Net Delivered GMV", f"₹{base_gmv/1e7:.2f} Cr")
-c2.metric("Simulated Boost Spend", f"₹{sim_spend/1e5:.2f} L", f"{spend_scale - 100:+d}% vs base")
-c3.metric("Viewable CTR", f"{k.get('viewable_ctr_pct', 3.52):.2f}%")
-c4.metric(
-    "Naive ROAS vs Assumed Lift",
-    f"{inc.get('sales_naive_roas', 3.79):.2f}x",
-    f"{assumed_lift:+.2f}% Lift",
-)
+c2.metric("Boost Ad Spend", f"₹{sim_spend/1e5:.2f} L", f"{spend_scale - 100:+d}% vs base")
+c3.metric("Viewable CTR", f"{ctr:.2f}%")
+c4.metric("Naive ROAS vs DiD", f"{naive_roas:.2f}x", f"{did_lift:+.2f}% DiD")
 
-tab_ads, tab_sim, tab_ops, tab_qa = st.tabs([
-    "Ads Team View",
-    "Budget & ROI Simulator",
-    "Restaurant & Ops View",
-    "Interactive AI Analyst",
+# Navigation Tabs (M5 Dual Dashboards + RCA + AI Analyst)
+tab_ads, tab_rest, tab_rca, tab_qa = st.tabs([
+    "Ads Team Dashboard",
+    "Restaurant-Facing Dashboard",
+    "Incident RCA & Data Audit",
+    "AI Analyst (POST /api/ask)",
 ])
 
 with tab_ads:
-    st.subheader("Incrementality: Naive ROAS vs. Causal DiD Lift")
-    col_l, col_r = st.columns(2)
+    st.subheader("Incrementality Gap: Naive ROAS vs. Causal DiD Lift")
+    col1, col2 = st.columns(2)
 
-    with col_l:
-        did_lift = float(inc.get("did_approx_lift_pct", -0.09))
-        ci_raw = inc.get("did_95_ci_pct", [-5.21, 5.30])
-        ci_low, ci_high = (float(ci_raw[0]), float(ci_raw[1])) if isinstance(ci_raw, list) and len(ci_raw) == 2 else (-5.21, 5.30)
-
-        fig, ax = plt.subplots(figsize=(5.5, 3.2))
-        ax.axhline(0, color="gray", linestyle="--", linewidth=1)
-        if show_ci:
-            yerr = [[did_lift - ci_low], [ci_high - did_lift]]
-            ax.bar(["Measured DiD", "Your Scenario"], [did_lift, assumed_lift], color=["#d9534f", "#4e79a7"], yerr=[yerr[0] + [0], yerr[1] + [0]], capsize=8)
-        else:
-            ax.bar(["Measured DiD", "Your Scenario"], [did_lift, assumed_lift], color=["#d9534f", "#4e79a7"])
-        ax.set_ylabel("Lift (%)")
-        ax.set_title(f"DiD Lift (p = {inc.get('did_p_value', 0.9728)}) vs What-If")
-        ax.set_ylim(min(ci_low - 1.5, assumed_lift - 1.5, -7), max(ci_high + 1.5, assumed_lift + 1.5, 7))
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with col_r:
-        fig2, ax2 = plt.subplots(figsize=(5.5, 3.2))
-        ax2.bar(
-            ["Naive ROAS (x)", "Viewable CTR (%)", "Top-10 Share (%)"],
-            [float(inc.get("sales_naive_roas", 3.79)), float(k.get("viewable_ctr_pct", 3.52)), float(k.get("top_10_restaurant_spend_share_pct", 5.0))],
-            color=["#4e79a7", "#59a14f", "#f28e2b"],
+    with col1:
+        fig_did = go.Figure()
+        err_y = dict(
+            type="data",
+            symmetric=False,
+            array=[ci_high - did_lift, 0],
+            arrayminus=[did_lift - ci_low, 0],
+            visible=show_ci,
         )
-        ax2.set_title("Reported Ad Performance Metrics")
-        st.pyplot(fig2)
-        plt.close(fig2)
+        fig_did.add_trace(go.Bar(
+            x=["Measured DiD", "Your What-If"],
+            y=[did_lift, assumed_lift],
+            marker_color=["#e15759", "#4e79a7"],
+            error_y=err_y,
+            hovertemplate="%{x}: %{y:.2f}%<extra></extra>",
+        ))
+        fig_did.add_hline(y=0, line_dash="dash", line_color="gray")
+        fig_did.update_layout(
+            title=f"City-Clustered DiD Lift (%) — p = {did_p:.4f}",
+            yaxis_title="Lift (%)",
+            height=350,
+            margin=dict(l=20, r=20, t=45, b=20),
+        )
+        st.plotly_chart(fig_did, use_container_width=True)
+
+    with col2:
+        fig_perf = go.Figure(go.Bar(
+            x=["Naive ROAS (x)", "Viewable CTR (%)", "Top-10 Share (%)"],
+            y=[naive_roas, ctr, top10_share],
+            marker_color=["#4e79a7", "#59a14f", "#f28e2b"],
+            text=[f"{naive_roas:.2f}x", f"{ctr:.2f}%", f"{top10_share:.1f}%"],
+            textposition="auto",
+            hovertemplate="%{x}: %{y:.2f}<extra></extra>",
+        ))
+        fig_perf.update_layout(
+            title="Reported Ad Performance Metrics",
+            height=350,
+            margin=dict(l=20, r=20, t=45, b=20),
+        )
+        st.plotly_chart(fig_perf, use_container_width=True)
 
     st.write(
-        f"**Active Cities ({len(selected_cities)}/{len(all_cities)}):** {', '.join(selected_cities) if selected_cities else 'None selected'}\n\n"
-        f"**Verdict:** Naive attribution claims **{inc.get('sales_naive_roas', 3.79):.2f}x** ROAS, "
-        f"while city-clustered DiD lift is **{did_lift:.2f}%** (95% CI: `{ci_raw}`, `p = {inc.get('did_p_value', 0.9728)}`)."
+        f"**Active DiD Cohort Cities ({len(selected_cities)}/{len(all_cities)}):** "
+        f"{', '.join(selected_cities) if selected_cities else 'None selected'} — "
+        f"95% CI: `{ci_raw}`, `p = {did_p:.4f}`."
     )
 
-with tab_sim:
-    st.subheader("What-If Budget Scaling Simulator")
-    st.caption("Adjust the sliders in the left sidebar to test when Boost spend breaks even on incremental GMV.")
+with tab_rest:
+    st.subheader("Restaurant-Facing Budget & Break-Even Simulator")
+    st.caption("Use the left-sidebar sliders to simulate ad spend changes and true incremental lift.")
 
-    sc1, sc2, sc3 = st.columns(3)
-    sim_roas = (sim_inc_gmv / sim_spend) if sim_spend > 0 else 0.0
-    sc1.metric("Incremental GMV", f"₹{sim_inc_gmv/1e5:.2f} L")
-    sc2.metric("Incremental ROAS", f"{sim_roas:.2f}x")
-    sc3.metric("Decision Signal", "Scale" if sim_roas >= 1.5 else ("Test" if sim_roas > 0 else "Hold"))
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Simulated Incremental GMV", f"₹{sim_inc_gmv/1e5:.2f} L")
+    r2.metric("Simulated Incremental ROAS", f"{sim_roas:.2f}x")
+    r3.metric("Recommended Action", "Scale" if sim_roas >= 1.5 else ("Pilot Test" if sim_roas > 0 else "Hold"))
 
-    lifts = np.linspace(-3, 8, 50)
+    lifts = np.linspace(-3, 8, 60)
     roas_curve = (base_gmv * (lifts / 100.0)) / base_spend
-    fig3, ax3 = plt.subplots(figsize=(8, 3.2))
-    ax3.plot(lifts, roas_curve, color="#4e79a7", linewidth=2, label="Incremental ROAS")
-    ax3.axhline(1.0, color="green", linestyle="--", linewidth=1, label="Break-even (1.0x)")
-    ax3.axvline(assumed_lift, color="#d9534f", linestyle=":", linewidth=2, label=f"Your Lift ({assumed_lift:.2f}%)")
-    ax3.set_xlabel("True Incremental Lift (%)")
-    ax3.set_ylabel("Incremental ROAS (x)")
-    ax3.set_title("Break-Even Sensitivity Curve")
-    ax3.legend()
-    st.pyplot(fig3)
-    plt.close(fig3)
+    fig_be = go.Figure()
+    fig_be.add_trace(go.Scatter(
+        x=lifts, y=roas_curve, mode="lines", name="Incremental ROAS",
+        line=dict(color="#4e79a7", width=3),
+        hovertemplate="Lift: %{x:.2f}%<br>ROAS: %{y:.2f}x<extra></extra>",
+    ))
+    fig_be.add_hline(y=1.0, line_dash="dash", line_color="#59a14f", annotation_text="Break-even (1.0x)")
+    fig_be.add_vline(x=assumed_lift, line_dash="dot", line_color="#e15759", annotation_text=f"Your Lift ({assumed_lift:.2f}%)")
+    fig_be.update_layout(
+        title="Interactive Break-Even Sensitivity Curve",
+        xaxis_title="True Incremental Lift (%)",
+        yaxis_title="Incremental ROAS (x)",
+        height=350,
+        margin=dict(l=20, r=20, t=45, b=20),
+    )
+    st.plotly_chart(fig_be, use_container_width=True)
 
-with tab_ops:
-    st.subheader(f"Kolkata {kol.get('week', '2026-W35')} Incident Breakdown")
+with tab_rca:
+    st.subheader(f"Kolkata {kol.get('week', '2026-W35')} Payment Incident RCA")
     ic1, ic2, ic3 = st.columns(3)
     ic1.metric("Culprit Release", kol.get("culprit_release", "android 7.4.0"))
     ic2.metric("Failed Orders (dedup)", f"{kol.get('payment_failed_dedup_orders', 617)}")
     ic3.metric("Est. Lost GMV", f"₹{kol.get('approx_lost_gmv_inr', 337000)/1e5:.2f} L")
 
-    st.progress(min(int(kol.get("approx_failure_rate_pct", 45)), 100), text=f"Android 7.4.0 Payment Failure Rate: ~{kol.get('approx_failure_rate_pct', 45):.0f}%")
+    fail_rate = float(kol.get("approx_failure_rate_pct", 45))
+    st.progress(min(int(fail_rate), 100), text=f"Android 7.4.0 Payment Failure Rate: ~{fail_rate:.0f}% (iOS & web stayed steady)")
 
-    st.subheader("Filterable Audit & Guardrails Table")
+    st.subheader("Filterable Data Quality & Guardrails Table")
     audit_df = pd.DataFrame([
-        {"Check": "Duplicate order_id rows in orders.csv", "Category": "Data Quality", "Status": "Fixed", "Value": f"{dq.get('duplicate_order_ids_orders_csv', 1200):,} rows"},
-        {"Check": "Ingestion uniqueness constraint", "Category": "Data Quality", "Status": "Recommended", "Value": "Primary key on order_id"},
-        {"Check": "Android release payment-failure alert", "Category": "Reliability", "Status": "Recommended", "Value": "Gate by app_version"},
-        {"Check": "Boost budget scaling", "Category": "Ads Strategy", "Status": "Hold", "Value": "Run geo-holdout + AOV guardrails"},
+        {"Check": "Duplicate order_id rows in orders.csv", "Category": "Data Quality", "Status": "Fixed", "Detail": f"{dup_rows:,} rows deduplicated"},
+        {"Check": "Ingestion uniqueness constraint", "Category": "Data Quality", "Status": "Recommended", "Detail": "Enforce primary key on order_id"},
+        {"Check": "Release-gated payment-failure alerts", "Category": "Reliability", "Status": "Recommended", "Detail": "Alert by app_version before full rollout"},
+        {"Check": "Boost budget scaling", "Category": "Ads Strategy", "Status": "Hold", "Detail": "Run geo-holdout + AOV/margin guardrails"},
     ])
     cat_filter = st.multiselect("Filter by Category", options=audit_df["Category"].unique().tolist(), default=audit_df["Category"].unique().tolist())
     st.dataframe(audit_df[audit_df["Category"].isin(cat_filter)], use_container_width=True, hide_index=True)
 
 with tab_qa:
-    st.subheader("Interactive Read-Only AI Analyst")
-    st.caption("Click a quick prompt below or type your own question (mirrors POST /api/ask rules).")
+    st.subheader("Read-Only AI Analyst (Matches `POST /api/ask`)")
+    st.caption("Click any quick prompt below or type your own question.")
 
     if "qa_input" not in st.session_state:
         st.session_state["qa_input"] = ""
@@ -177,12 +219,12 @@ with tab_qa:
         elif "spend" in ql:
             st.success(f"Boost Ad Spend is **₹{base_spend/1e5:.2f} L**.")
         elif "ctr" in ql:
-            st.success(f"Viewable CTR is **{k.get('viewable_ctr_pct', 3.52):.2f}%**.")
+            st.success(f"Viewable CTR is **{ctr:.2f}%**.")
         elif "duplicate" in ql or "order_id" in ql:
-            st.success(f"Caught **{dq.get('duplicate_order_ids_orders_csv', 1200):,}** duplicate `order_id` rows in `orders.csv`.")
+            st.success(f"Caught **{dup_rows:,}** duplicate `order_id` rows in `orders.csv`.")
         elif "did" in ql or "lift" in ql:
-            st.success(f"DiD lift is **{inc.get('did_approx_lift_pct', -0.09):.2f}%** (95% CI: `{inc.get('did_95_ci_pct', [-5.21, 5.3])}`, `p = {inc.get('did_p_value', 0.9728)}`).")
+            st.success(f"DiD lift is **{did_lift:.2f}%** (95% CI: `{ci_raw}`, `p = {did_p:.4f}`).")
         elif "kolkata" in ql or "w35" in ql or "android" in ql:
-            st.success(f"Kolkata `2026-W35` outage on `{kol.get('culprit_release', 'android 7.4.0')}` caused **{kol.get('payment_failed_dedup_orders', 617)}** failed orders (~{kol.get('approx_failure_rate_pct', 45):.0f}% rate), ~**{kol.get('approx_lost_orders', 597)}** lost orders (~₹{kol.get('approx_lost_gmv_inr', 337000)/1e5:.2f}L GMV).")
+            st.success(f"Kolkata `2026-W35` outage on `{kol.get('culprit_release', 'android 7.4.0')}` caused **{kol.get('payment_failed_dedup_orders', 617)}** failed orders (~{fail_rate:.0f}% rate), ~**{kol.get('approx_lost_orders', 597)}** lost orders (~₹{kol.get('approx_lost_gmv_inr', 337000)/1e5:.2f}L GMV).")
         else:
-            st.info("Not routed in the cloud demo. Click one of the quick-prompt buttons above or ask about GMV, spend, CTR, duplicates, DiD lift, or Kolkata.")
+            st.info("Not routed in the cloud demo. Try one of the quick-prompt buttons above or ask about GMV, spend, CTR, duplicates, DiD lift, or Kolkata.")
