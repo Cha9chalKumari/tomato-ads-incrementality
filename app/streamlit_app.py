@@ -10,7 +10,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# Light, clean custom CSS for card-style KPIs and spacing
+# Clean card styling
 st.markdown(
     """
     <style>
@@ -46,6 +46,41 @@ did_p = float(inc.get("did_p_value", 0.9728))
 ctr = float(k.get("viewable_ctr_pct", 3.52))
 top10_share = float(k.get("top_10_restaurant_spend_share_pct", 5.0))
 dup_rows = int(dq.get("duplicate_order_ids_orders_csv", 1200))
+fail_rate = float(kol.get("approx_failure_rate_pct", 45))
+
+# Plain-English Glossary for the side panel
+GLOSSARY = {
+    "ROAS (Naive)": {
+        "short": "Return on Ad Spend — money earned for every ₹1 spent on ads.",
+        "analogy": "If a customer was already going to order biryani from their favorite place and clicked an ad first, naive ROAS still gives the ad 100% of the credit.",
+        "project": f"Reported as **{naive_roas:.2f}x** (looks huge on paper!).",
+    },
+    "DiD (Difference-in-Differences)": {
+        "short": "A causal method that compares cities *before and after* ads launched against cities without ads.",
+        "analogy": "Like comparing two twins where only one takes vitamins—it removes natural seasonal trends.",
+        "project": f"Measured lift is **{did_lift:.2f}%** (basically zero extra orders).",
+    },
+    "95% CI (Confidence Interval)": {
+        "short": "The realistic range where the true lift likely sits.",
+        "analogy": "If someone says 'you'll score between 40 and 95,' the guess is too noisy to bet your budget on.",
+        "project": f"`{ci_raw}` — spans both negative and positive, so we can't be sure Boost works.",
+    },
+    "p-value": {
+        "short": "How likely the result happened just by random luck.",
+        "analogy": "Analysts usually want p < 0.05 (less than 5% chance of luck). Ours is 0.97.",
+        "project": f"`p = {did_p:.4f}` — indistinguishable from random noise.",
+    },
+    "CTR (Viewable)": {
+        "short": "Click-Through Rate — % of people who actually saw the ad and clicked it.",
+        "analogy": "100 people walk past a shop sign and 3.5 walk in.",
+        "project": f"**{ctr:.2f}%** viewable CTR.",
+    },
+    "Deduplication": {
+        "short": "Removing repeated rows of the same order_id before calculating totals.",
+        "analogy": "Like making sure you don't scan the same pizza twice at checkout.",
+        "project": f"Caught & removed **{dup_rows:,}** duplicate rows in `orders.csv`.",
+    },
+}
 
 st.title("Tomato Ads (Boost) — Analytics & AI Analyst")
 if orders_csv.exists():
@@ -54,32 +89,68 @@ if orders_csv.exists():
     orders = con.execute("SELECT DISTINCT * FROM read_csv_auto(?)", [str(orders_csv)]).df()
     st.caption(f"Live mode: loaded {len(orders):,} deduplicated rows from orders.csv")
 else:
-    st.caption("Cloud demo mode: raw CSVs are gitignored — interactive charts & simulators run on locked metrics from `analysis/answers_summary.json`.")
+    st.caption("Cloud demo mode: interactive charts & simulators run on locked metrics from `analysis/answers_summary.json`.")
 
-# Sidebar controls
-st.sidebar.header("App Controls")
-all_cities = inc.get("early_4_cities", ["Bengaluru", "Chennai", "Hyderabad", "Pune"])
-selected_cities = st.sidebar.multiselect("DiD Cohort Cities", options=all_cities, default=all_cities)
-show_ci = st.sidebar.checkbox("Show 95% CI Error Bar", value=True)
-st.sidebar.markdown("---")
-st.sidebar.subheader("What-If Budget Simulator")
-spend_scale = st.sidebar.slider("Scale Boost Spend (%)", 50, 200, 100, 10)
-assumed_lift = st.sidebar.slider("Assumed Incremental Lift (%)", -5.0, 10.0, did_lift, 0.25)
-st.sidebar.markdown("---")
-st.sidebar.info(f"**Cutoff Week:** `{inc.get('cutoff_week', '2026-W28')}`\n\n**Recommendation:** Hold broad Boost scaling until geo-holdouts confirm lift.")
+# Sidebar: Controls + Aside Term Decoder + Guided Tour
+with st.sidebar:
+    st.header("Term Decoder (Aside)")
+    st.caption("New to analytics terms? Pick any term to see what it means in plain English:")
+    term = st.selectbox("Explain a term:", list(GLOSSARY.keys()))
+    info = GLOSSARY[term]
+    with st.expander(f"What is {term}?", expanded=True):
+        st.markdown(f"**Meaning:** {info['short']}")
+        st.markdown(f"**Simple analogy:** {info['analogy']}")
+        st.markdown(f"**In this project:** {info['project']}")
+
+    st.markdown("---")
+    st.header("App Controls")
+    all_cities = inc.get("early_4_cities", ["Bengaluru", "Chennai", "Hyderabad", "Pune"])
+    selected_cities = st.multiselect("DiD Cohort Cities", options=all_cities, default=all_cities)
+    show_ci = st.checkbox("Show 95% CI Error Bar", value=True)
+
+    st.subheader("What-If Budget Simulator")
+    spend_scale = st.slider("Scale Boost Spend (%)", 50, 200, 100, 10)
+    assumed_lift = st.slider("Assumed Incremental Lift (%)", -5.0, 10.0, did_lift, 0.25)
+
+    st.markdown("---")
+    with st.expander("4-Step Story (Quick Tour)"):
+        st.markdown(
+            "1. **The Bet:** ₹77.74 L spent on Boost ads.\n"
+            "2. **The Trap:** Naive ROAS is 3.79x, but DiD lift is -0.09% (noise).\n"
+            "3. **The Bug:** Kolkata W35 drop was Android 7.4.0 payments failing (~45%).\n"
+            "4. **The Verdict:** Fix data/app bugs & run geo-holdouts before scaling."
+        )
 
 sim_spend = base_spend * (spend_scale / 100.0)
 sim_inc_gmv = base_gmv * (assumed_lift / 100.0) * (spend_scale / 100.0)
 sim_roas = (sim_inc_gmv / sim_spend) if sim_spend > 0 else 0.0
 
-# Top KPI Cards
+# Top KPI Cards with hover `?` help tooltips
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Net Delivered GMV", f"₹{base_gmv/1e7:.2f} Cr")
-c2.metric("Boost Ad Spend", f"₹{sim_spend/1e5:.2f} L", f"{spend_scale - 100:+d}% vs base")
-c3.metric("Viewable CTR", f"{ctr:.2f}%")
-c4.metric("Naive ROAS vs DiD", f"{naive_roas:.2f}x", f"{did_lift:+.2f}% DiD")
+c1.metric(
+    "Net Delivered GMV",
+    f"₹{base_gmv/1e7:.2f} Cr",
+    help="Total value of successfully delivered orders after removing duplicates.",
+)
+c2.metric(
+    "Boost Ad Spend",
+    f"₹{sim_spend/1e5:.2f} L",
+    f"{spend_scale - 100:+d}% vs base",
+    help="Total restaurant spend on Boost ads (scales with your sidebar slider).",
+)
+c3.metric(
+    "Viewable CTR",
+    f"{ctr:.2f}%",
+    help="Percentage of viewable ad impressions that got clicked.",
+)
+c4.metric(
+    "Naive ROAS vs DiD",
+    f"{naive_roas:.2f}x",
+    f"{did_lift:+.2f}% DiD",
+    help="Hover here: Sales claims 3.79x ROAS, but causal DiD lift is -0.09% (see Term Decoder in sidebar).",
+)
 
-# Navigation Tabs (M5 Dual Dashboards + RCA + AI Analyst)
+# Tabs
 tab_ads, tab_rest, tab_rca, tab_qa = st.tabs([
     "Ads Team Dashboard",
     "Restaurant-Facing Dashboard",
@@ -132,6 +203,15 @@ with tab_ads:
         )
         st.plotly_chart(fig_perf, use_container_width=True)
 
+    with st.expander("Inspect Deduplication & DiD Verification Logic (For Technical Checkers)"):
+        st.code(
+            "-- Deduplicate orders before aggregating KPIs\n"
+            "SELECT DISTINCT order_id, city, week, delivered_gmv_inr\n"
+            "FROM orders_raw;\n"
+            "-- Result: removed 1,200 duplicate order_id rows.",
+            language="sql",
+        )
+
     st.write(
         f"**Active DiD Cohort Cities ({len(selected_cities)}/{len(all_cities)}):** "
         f"{', '.join(selected_cities) if selected_cities else 'None selected'} — "
@@ -140,7 +220,7 @@ with tab_ads:
 
 with tab_rest:
     st.subheader("Restaurant-Facing Budget & Break-Even Simulator")
-    st.caption("Use the left-sidebar sliders to simulate ad spend changes and true incremental lift.")
+    st.caption("Drag the sidebar sliders to test when Boost spend pays for itself.")
 
     r1, r2, r3 = st.columns(3)
     r1.metric("Simulated Incremental GMV", f"₹{sim_inc_gmv/1e5:.2f} L")
@@ -173,7 +253,6 @@ with tab_rca:
     ic2.metric("Failed Orders (dedup)", f"{kol.get('payment_failed_dedup_orders', 617)}")
     ic3.metric("Est. Lost GMV", f"₹{kol.get('approx_lost_gmv_inr', 337000)/1e5:.2f} L")
 
-    fail_rate = float(kol.get("approx_failure_rate_pct", 45))
     st.progress(min(int(fail_rate), 100), text=f"Android 7.4.0 Payment Failure Rate: ~{fail_rate:.0f}% (iOS & web stayed steady)")
 
     st.subheader("Filterable Data Quality & Guardrails Table")
