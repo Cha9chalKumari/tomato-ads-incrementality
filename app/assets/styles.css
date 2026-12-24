@@ -56,3 +56,5 @@ div[data-testid="stMetric"] {
 button[data-baseweb="tab"] {
     font-weight: 600;
 }
+
+.js-plotly-plot .plotly .modebar { display: none !important; }

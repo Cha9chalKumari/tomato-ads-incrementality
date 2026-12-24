@@ -113,15 +113,24 @@ with tab_ads:
             textposition="outside",
         ))
         fig_did.add_hline(y=0, line_dash="dash", line_color="#64748b")
+        fig_did.add_trace(go.Scatter(
+            x=["Measured DiD", "What-If Scenario"],
+            y=[did_lift, assumed_lift],
+            mode="markers",
+            marker=dict(size=10, color=["#991b1b", "#1d4ed8"]),
+            showlegend=False,
+            hoverinfo="skip",
+        ))
         fig_did.update_layout(
-            title=f"DiD Lift vs Scenario (p = {did_p:.4f} • Null)",
-            yaxis_title="Lift (%)",
+            title=dict(text=f"DiD Lift vs Scenario (p = {did_p:.4f} ? Null)", y=0.95),
+            yaxis=dict(title="Lift (%)", range=[-6, 6]),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            height=340,
-            margin=dict(l=16, r=16, t=48, b=16),
+            height=360,
+            margin=dict(l=16, r=16, t=68, b=16),
         )
-        st.plotly_chart(fig_did, use_container_width=True)
+        st.plotly_chart(fig_did, use_container_width=True, config={"displayModeBar": False})
+        st.caption("Near-zero bars inside the shaded 95% CI band indicate no statistically significant lift.")
 
     with col2:
         fig_perf = go.Figure(go.Bar(
