@@ -10,56 +10,10 @@ st.set_page_config(
     layout="wide",
 )
 
-# Enhanced HTML/CSS styling with hoverable cards, pill badges & clean hierarchy
-st.markdown(
-    """
-    <style>
-    .block-container {padding-top: 1.4rem; padding-bottom: 2rem;}
-    .hero-banner {
-        background: linear-gradient(135deg, #e23744 0%, #b42318 100%);
-        color: #ffffff;
-        padding: 18px 22px;
-        border-radius: 14px;
-        margin-bottom: 1rem;
-        box-shadow: 0 6px 20px rgba(226, 55, 68, 0.18);
-    }
-    .hero-banner h1 {margin: 0; font-size: 1.75rem; font-weight: 700; color: #fff;}
-    .hero-banner p {margin: 6px 0 0 0; font-size: 0.92rem; opacity: 0.95; color: #fff;}
-    .pill-row {display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;}
-    .pill {
-        background: rgba(255,255,255,0.18);
-        border: 1px solid rgba(255,255,255,0.32);
-        padding: 4px 12px; border-radius: 999px;
-        font-size: 0.78rem; font-weight: 600; color: #fff;
-    }
-    div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(128, 128, 128, 0.24);
-        border-top: 3px solid #e23744;
-        padding: 14px 16px;
-        border-radius: 12px;
-        transition: transform 0.18s ease, box-shadow 0.18s ease;
-    }
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.08);
-    }
-    .rest-card {
-        border: 1px solid rgba(128,128,128,0.28);
-        border-left: 4px solid #2563eb;
-        border-radius: 10px;
-        padding: 12px 16px;
-        background: rgba(37, 99, 235, 0.04);
-        margin-bottom: 0.75rem;
-    }
-    button[data-baseweb="tab"] {
-        border-radius: 8px 8px 0 0;
-        font-weight: 600;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+assets_dir = Path(__file__).resolve().parent / "assets"
+css_path = assets_dir / "styles.css"
+if css_path.exists():
+    st.markdown(f"<style>{css_path.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 root = Path(__file__).resolve().parent.parent
 orders_csv = root / "orders.csv"
@@ -92,22 +46,14 @@ GLOSSARY = {
     "Deduplication": ("Dropping repeated order_id records.", "Scanning each receipt once.", f"{dup_rows:,} dupes removed"),
 }
 
-# Branded Hero Banner (HTML/CSS)
-st.markdown(
-    f"""
-    <div class="hero-banner">
-        <h1>Tomato Ads (Boost) — Analytics &amp; AI Analyst</h1>
-        <p>Causal incrementality audit, order-deduplication checks, Kolkata checkout RCA, and read-only AI Q&amp;A.</p>
-        <div class="pill-row">
-            <span class="pill">VERDICT: HOLD SCALING</span>
-            <span class="pill">{dup_rows:,} DUPES CLEANED</span>
-            <span class="pill">KOLKATA {kol.get('week', '2026-W35')} RCA</span>
-            <span class="pill">DiD p = {did_p:.4f}</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+hero_path = assets_dir / "hero.html"
+if hero_path.exists():
+    hero_html = hero_path.read_text(encoding="utf-8").format(
+        dup_rows=f"{dup_rows:,}",
+        kol_week=kol.get("week", "2026-W35"),
+        did_p=f"{did_p:.4f}",
+    )
+    st.markdown(hero_html, unsafe_allow_html=True)
 
 if orders_csv.exists():
     import duckdb
